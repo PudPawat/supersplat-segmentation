@@ -20,6 +20,7 @@ import selectLock from './svg/select-lock.svg';
 import selectNone from './svg/select-none.svg';
 import selectSeparate from './svg/select-separate.svg';
 import selectUnlock from './svg/select-unlock.svg';
+import kmeansSvg from './svg/kmeans.svg';
 import logoSvg from './svg/supersplat-logo.svg';
 
 const createSvg = (svgString: string) => {
@@ -247,6 +248,23 @@ class Menu extends Container {
         }, {
             text: localize('menu.select.reset'),
             onSelect: () => events.fire('scene.reset')
+        }, {
+            // separator
+        }, {
+            text: 'K-Means Clustering',
+            icon: createSvg(kmeansSvg),
+            isEnabled: () => {
+                try {
+                    const isEmpty = events.invoke('scene.empty');
+                    return !isEmpty;
+                } catch (e) {
+                    return true; // Default to enabled if check fails
+                }
+            },
+            onSelect: () => {
+                console.log('K-Means menu item clicked');
+                events.fire('kmeansPanel.toggle');
+            }
         }, {
             // separator
         }, {
