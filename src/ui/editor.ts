@@ -6,6 +6,7 @@ import { Events } from '../events';
 import { BottomToolbar } from './bottom-toolbar';
 import { ColorPanel } from './color-panel';
 import { KMeansPanel } from './kmeans-panel';
+import { DenoisePanel } from './denoise-panel';
 import { ExportPopup } from './export-popup';
 import { ImageSettingsDialog } from './image-settings-dialog';
 import { localize, localizeInit } from './localization';
@@ -154,11 +155,13 @@ class EditorUI {
         const timelinePanel = new TimelinePanel(events, tooltips);
         const dataPanel = new DataPanel(events);
         const kmeansPanel = new KMeansPanel(events);
+        const denoisePanel = new DenoisePanel(events);
 
         mainContainer.append(canvasContainer);
         mainContainer.append(timelinePanel);
         mainContainer.append(dataPanel);
         mainContainer.append(kmeansPanel);
+        mainContainer.append(denoisePanel);
 
         editorContainer.append(mainContainer);
 

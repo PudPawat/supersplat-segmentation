@@ -1,5 +1,7 @@
 import { GSplatData, Vec3 } from 'playcanvas';
+import { ElementType } from './element';
 import { Splat } from './splat';
+import { State } from './splat-state';
 
 /**
  * K-Means clustering for Gaussian Splatting data
@@ -105,7 +107,7 @@ function createVoxelGrid(positions: Float32Array, voxelSize: number): VoxelGrid 
  * Generate distinct, vibrant colors for clusters using optimized HSV color space
  * Ensures maximum color distinction and visibility
  */
-function generateClusterColors(nClusters: number): Float32Array {
+export function generateClusterColors(nClusters: number): Float32Array {
     const colors = new Float32Array(nClusters * 3);
     
     // Predefined vibrant color palette for small numbers of clusters
@@ -407,8 +409,105 @@ export async function applyKMeansClustering(
         progressCallback(1.0, 'Complete!');
     }
     
+    // Store cluster labels and colors in the splat for later use
+    (splat as any).clusterLabels = pointLabels;
+    (splat as any).clusterColors = clusterColors;
+    (splat as any).numClusters = nClusters;
+    (splat as any).originalFilename = splat.filename || splat.name;
+
     // Trigger update
     splat.scene.forceRender = true;
     splat.scene.events.fire('splat.stateChanged', splat);
+    
+    // Also store cluster info in the original splat if it exists and is different
+    // This allows removing clusters from the original file
+    const filename = splat.filename || splat.name || '';
+    if (filename.includes('_kmeans_') || filename.includes('kmeans')) {
+        // Try to find the original splat
+        const allSplats = splat.scene.getElementsByType(ElementType.splat) as Splat[];
+        const baseName = filename.replace(/[_-]?kmeans[_-]?/gi, '').replace(/\.(ply|splat)$/i, '');
+        for (const s of allSplats) {
+            const sFilename = s.filename || s.name || '';
+            const sBaseName = sFilename.replace(/\.(ply|splat)$/i, '');
+            if (sBaseName === baseName && !sFilename.includes('kmeans') && s !== splat) {
+                // Found original splat, store cluster labels there too
+                // Note: This assumes the point indices match between the two splats
+                (s as any).clusterLabels = pointLabels;
+                (s as any).clusterColors = clusterColors;
+                (s as any).numClusters = nClusters;
+                break;
+            }
+        }
+    }
+}
+
+/**
+ * Remove a cluster by marking all points in that cluster as deleted (same as backspace delete)
+ * This uses the same state-based deletion mechanism as the built-in delete function
+ */
+export function removeCluster(splat: Splat, clusterId: number, originalSplat?: Splat): void {
+    // Find the original splat if not provided
+    let targetSplat = originalSplat;
+    if (!targetSplat) {
+        const filename = splat.filename || splat.name || '';
+        if (filename.includes('_kmeans_') || filename.includes('kmeans')) {
+            // Find the original splat
+            const baseName = filename.replace(/[_-]?kmeans[_-]?/gi, '').replace(/\.(ply|splat)$/i, '');
+            const allSplats = splat.scene.getElementsByType(ElementType.splat) as Splat[];
+            for (const s of allSplats) {
+                const sFilename = s.filename || s.name || '';
+                const sBaseName = sFilename.replace(/\.(ply|splat)$/i, '');
+                if (sBaseName === baseName && !sFilename.includes('kmeans') && s !== splat) {
+                    targetSplat = s;
+                    break;
+                }
+            }
+        } else {
+            // Current splat is the original
+            targetSplat = splat;
+        }
+    }
+
+    if (!targetSplat) {
+        targetSplat = splat;
+    }
+
+    // Get cluster labels from the target splat (or current splat if target doesn't have them)
+    let clusterLabels = (targetSplat as any).clusterLabels as Uint32Array;
+    if (!clusterLabels) {
+        clusterLabels = (splat as any).clusterLabels as Uint32Array;
+    }
+    
+    if (!clusterLabels) {
+        throw new Error('No cluster labels found. Please apply K-Means clustering first.');
+    }
+
+    // Use the same deletion mechanism as DeleteSelectionOp
+    // This marks points as deleted using the state flag, which makes them transparent
+    const deleteClusterInSplat = (s: Splat, labels: Uint32Array) => {
+        const splatData = s.splatData;
+        const state = splatData.getProp('state') as Uint8Array;
+        const numPoints = splatData.numSplats;
+        
+        // Mark all points in the cluster as deleted (same as backspace delete)
+        const pointsToUpdate = Math.min(numPoints, labels.length);
+        for (let i = 0; i < pointsToUpdate; i++) {
+            if (labels[i] === clusterId) {
+                // Set the deleted flag (same as DeleteSelectionOp does)
+                state[i] = state[i] | State.deleted;
+            }
+        }
+        
+        // Update state texture and trigger render (same as DeleteSelectionOp)
+        s.updateState(State.deleted);
+    };
+
+    // Delete cluster in target splat
+    deleteClusterInSplat(targetSplat, clusterLabels);
+
+    // Also delete cluster in current splat if it's different from the target
+    if (splat !== targetSplat) {
+        deleteClusterInSplat(splat, clusterLabels);
+    }
 }
 

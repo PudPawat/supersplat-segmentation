@@ -3,3 +3,33 @@ dist
 .DS_Store
 .npmrc
 .vscode
+
+# Large point cloud files
+*.ply
+*.splat
+*.sog
+
+# Denoising temporary files
+**/temp_denoise/
+denoise/temp_denoise/
+temp_denoise/
+
+# Large binary files
+*.bin
+*.dat
+
+# Output files from processing
+*_denoise_input.*
+*_denoise_output.*
+*_input.*
+*_output.*
+
+# Large image files (keep small ones)
+*.hdr
+*.exr
+*.raw
+
+# Backup files
+*.bak
+*.backup
+*~

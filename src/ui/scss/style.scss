@@ -252,3 +252,81 @@ body {
     font-weight: bold;
     font-style: normal;
 }
+
+/* K-Means cluster list styles */
+.kmeans-cluster-list-container {
+    margin-top: 10px;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.kmeans-cluster-list {
+    margin-top: 8px;
+    gap: 4px;
+}
+
+.kmeans-cluster-item {
+    padding: 6px;
+    margin: 2px 0;
+    background-color: $bcg-dark;
+    border: 1px solid $bcg-darker;
+    border-radius: 4px;
+    align-items: center;
+    
+    &:hover {
+        background-color: $bcg-darker;
+    }
+}
+
+.kmeans-cluster-info {
+    color: $text-primary;
+    line-height: 20px;
+    margin-left: 8px;
+}
+
+.kmeans-cluster-remove {
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+/* Denoising panel styles */
+.denoise-controls {
+    padding: 8px;
+}
+
+.denoise-status {
+    color: $text-primary;
+    margin: 8px 0;
+    text-align: center;
+}
+
+.denoise-apply-button {
+    width: 100%;
+    margin-top: 8px;
+}
+
+.denoise-progress-container {
+    margin-top: 8px;
+    padding: 8px;
+    background-color: $bcg-darker;
+    border-radius: 4px;
+}
+
+.denoise-progress-label {
+    color: $text-primary;
+    text-align: center;
+}
+
+.denoise-load-result-button {
+    width: 100%;
+    margin-top: 8px;
+}
+
+.denoise-mode-warning {
+    color: #ff6600;
+    font-size: 11px;
+    margin-top: 4px;
+    padding: 4px;
+    background-color: rgba(255, 102, 0, 0.1);
+    border-radius: 4px;
+}
