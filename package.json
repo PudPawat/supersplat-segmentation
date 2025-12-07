@@ -26,6 +26,7 @@
         "@playcanvas/pcui": "5.3.1",
         "@playcanvas/supersplat-viewer": "1.8.4",
         "@rollup/plugin-alias": "6.0.0",
+        "@rollup/plugin-commonjs": "^29.0.0",
         "@rollup/plugin-image": "3.0.3",
         "@rollup/plugin-json": "6.1.0",
         "@rollup/plugin-node-resolve": "16.0.3",
@@ -55,5 +56,11 @@
         "serve": "14.2.5",
         "tslib": "2.8.1",
         "typescript": "5.9.3"
+    },
+    "dependencies": {
+        "@tensorflow-models/mobilenet": "^2.1.1",
+        "@tensorflow/tfjs": "^4.22.0",
+        "@tensorflow/tfjs-backend-cpu": "^4.22.0",
+        "@tensorflow/tfjs-backend-webgl": "^4.22.0"
     }
 }

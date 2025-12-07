@@ -20,6 +20,7 @@ import selectLock from './svg/select-lock.svg';
 import selectNone from './svg/select-none.svg';
 import selectSeparate from './svg/select-separate.svg';
 import selectUnlock from './svg/select-unlock.svg';
+import optimizationSvg from './svg/optimization.svg';
 import kmeansSvg from './svg/kmeans.svg';
 import logoSvg from './svg/supersplat-logo.svg';
 
@@ -264,6 +265,20 @@ class Menu extends Container {
             onSelect: () => {
                 console.log('K-Means menu item clicked');
                 events.fire('kmeansPanel.toggle');
+            }
+        }, {
+            text: 'Optimize',
+            icon: createSvg(optimizationSvg),
+            isEnabled: () => {
+                try {
+                    const isEmpty = events.invoke('scene.empty');
+                    return !isEmpty;
+                } catch (e) {
+                    return true; // Default to enabled if check fails
+                }
+            },
+            onSelect: () => {
+                events.fire('optimization.panel.toggle');
             }
         }, {
             // separator

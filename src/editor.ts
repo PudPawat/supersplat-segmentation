@@ -7,6 +7,7 @@ import { Scene } from './scene';
 import { BufferWriter } from './serialize/writer';
 import { Splat } from './splat';
 import { serializePly } from './splat-serialize';
+import { registerOptimizationEvents } from './optimization';
 
 const removeExtension = (filename: string) => {
     return filename.substring(0, filename.length - path.getExtension(filename).length);
@@ -14,6 +15,9 @@ const removeExtension = (filename: string) => {
 
 // register for editor and scene events
 const registerEditorEvents = (events: Events, editHistory: EditHistory, scene: Scene) => {
+    
+    registerOptimizationEvents(events);
+
     const vec = new Vec3();
     const vec2 = new Vec3();
     const vec4 = new Vec4();

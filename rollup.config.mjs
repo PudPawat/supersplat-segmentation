@@ -1,6 +1,7 @@
 import path from 'path';
 
 import alias from '@rollup/plugin-alias';
+import commonjs from '@rollup/plugin-commonjs';
 import image from '@rollup/plugin-image';
 import json from '@rollup/plugin-json';
 import resolve from '@rollup/plugin-node-resolve';
@@ -74,6 +75,7 @@ const application = {
             tsconfig: './tsconfig.json'
         }),
         resolve(),
+        commonjs(),
         image({ dom: false }),
         json(),
         scss({
@@ -94,7 +96,7 @@ const application = {
         }),
         BUILD_TYPE !== 'debug' && terser()
     ],
-    treeshake: 'smallest',
+    treeshake: 'recommended',
     cache: false
 };
 
@@ -107,11 +109,11 @@ const serviceWorker = {
     },
     plugins: [
         resolve(),
+        commonjs(),
         json(),
         typescript()
-        // BUILD_TYPE !== 'debug' && terser()
     ],
-    treeshake: 'smallest',
+    treeshake: 'recommended',
     cache: false
 };
 

@@ -7,11 +7,13 @@ import { BottomToolbar } from './bottom-toolbar';
 import { ColorPanel } from './color-panel';
 import { KMeansPanel } from './kmeans-panel';
 import { DenoisePanel } from './denoise-panel';
+import { ClassifierPanel } from './classifier-panel';
 import { ExportPopup } from './export-popup';
 import { ImageSettingsDialog } from './image-settings-dialog';
 import { localize, localizeInit } from './localization';
 import { Menu } from './menu';
 import { ModeToggle } from './mode-toggle';
+import { OptimizationPanel } from './optimization-panel';
 import logo from './playcanvas-logo.png';
 import { Popup, ShowOptions } from './popup';
 import { Progress } from './progress';
@@ -155,13 +157,17 @@ class EditorUI {
         const timelinePanel = new TimelinePanel(events, tooltips);
         const dataPanel = new DataPanel(events);
         const kmeansPanel = new KMeansPanel(events);
+        const optimizationPanel = new OptimizationPanel(events);
         const denoisePanel = new DenoisePanel(events);
+        const classifierPanel = new ClassifierPanel(events);
 
         mainContainer.append(canvasContainer);
         mainContainer.append(timelinePanel);
         mainContainer.append(dataPanel);
         mainContainer.append(kmeansPanel);
         mainContainer.append(denoisePanel);
+        mainContainer.append(optimizationPanel);
+        mainContainer.append(classifierPanel);
 
         editorContainer.append(mainContainer);
 

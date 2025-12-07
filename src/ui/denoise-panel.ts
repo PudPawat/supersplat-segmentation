@@ -167,7 +167,7 @@ class DenoisePanel extends Panel {
 
         const modeWarning = new Label({
             class: 'denoise-mode-warning',
-            text: '⚠️ TypeScript mode is VERY SLOW (minutes). Python takes ~15 seconds. Start server: python3 denoise_server.py (or node denoise_server.js)',
+            text: '⚠️ TypeScript mode is not THAT slow anymore (1 minute tops). Python takes ~15 seconds. Start server: python3 denoise_server.py (or node denoise_server.js)',
             hidden: true
         });
 
@@ -309,7 +309,7 @@ class DenoisePanel extends Panel {
                     const deletedCount = (currentSplat as any).numDeleted || 0;
                     const originalCount = currentCount + deletedCount;
                     if (deletedCount > 0) {
-                        statusLabel.text = `Complete! Removed ${deletedCount.toLocaleString()} points (${currentCount.toLocaleString()} remaining, ${(100 * currentCount / originalCount).toFixed(1)}%). Export to save the denoised file.`;
+                        statusLabel.text = `Complete! Removed ${deletedCount.toLocaleString()} points (${currentCount.toLocaleString()} remaining, ${(100 * currentCount / originalCount).toFixed(1)}%). Export to save.`;
                     } else {
                         statusLabel.text = 'Complete! No points were removed. Try adjusting parameters (lower filter size, adjust eps).';
                     }
@@ -378,9 +378,6 @@ class DenoisePanel extends Panel {
                             const baseName = originalName.replace(/\.(ply|splat)$/i, '');
                             const extension = originalName.match(/\.(ply|splat)$/i)?.[1] || 'ply';
                             newSplat.name = `${baseName}_denoised.${extension}`;
-                            if (newSplat.filename) {
-                                newSplat.filename = `${baseName}_denoised.${extension}`;
-                            }
                             
                             // Select the new splat (original remains in the scene)
                             events.fire('selection', newSplat);
@@ -458,9 +455,6 @@ async function tryExecutePythonViaServer(
     voxelSize: number | null,
     useVoxelMask: boolean
 ): Promise<File | null> {
-    // Try to call a local HTTP server endpoint (if available)
-    // Supports both Node.js server (denoise_server.js) and Python server (denoise_server.py)
-    // Run either: node denoise_server.js  OR  python3 denoise_server.py
     try {
         const formData = new FormData();
         formData.append('file', inputFile);
@@ -509,7 +503,6 @@ async function tryExecutePythonViaServer(
             
             return new File([blob], outputFilename, { type: 'application/octet-stream' });
         } else {
-            // Try to get error message from response
             const errorText = await response.text();
             let errorMessage = `Server returned ${response.status}: ${response.statusText}`;
             try {
@@ -525,7 +518,6 @@ async function tryExecutePythonViaServer(
             throw new Error(errorMessage);
         }
     } catch (error) {
-        // Local server not available, fall back to manual process
         console.log('Local server not available:', error);
         console.log('To use automatic Python processing, start the server:');
         console.log('  Option 1: python3 denoise_server.py');
@@ -553,19 +545,13 @@ async function applyDenoisingPython(
         progressCallback(0.1, 'Exporting PLY file (including all points)...');
     }
 
-    // Export current splat to PLY
-    // IMPORTANT: For denoising, we need ALL points (including deleted ones)
-    // So we temporarily clear deleted flags, export, then restore them
     const splatData = splat.splatData;
     const state = splatData.getProp('state') as Uint8Array;
     const deletedBackup = new Uint8Array(state.length);
     let hadDeletedPoints = false;
     
-    // Get the ORIGINAL total point count BEFORE we do anything
-    // This is the true count of all points in the splat (including deleted ones)
     const originalTotalPointCount = splatData.numSplats;
     
-    // Backup and temporarily clear deleted flags
     for (let i = 0; i < state.length; i++) {
         deletedBackup[i] = state[i];
         if ((state[i] & State.deleted) !== 0) {
@@ -574,7 +560,6 @@ async function applyDenoisingPython(
         }
     }
     
-    // Update state texture if we cleared any deleted flags
     if (hadDeletedPoints) {
         splat.updateState(State.deleted);
     }
@@ -585,7 +570,6 @@ async function applyDenoisingPython(
     const tempInputFilename = `${baseName}_denoise_input.${extension}`;
     const tempOutputFilename = `${baseName}_denoise_output.${extension}`;
 
-    // Create a buffer writer to collect the PLY data
     const bufferWriter = new BufferWriter();
     
     await serializePly(
@@ -602,7 +586,6 @@ async function applyDenoisingPython(
         bufferWriter
     );
     
-    // Restore deleted flags
     if (hadDeletedPoints) {
         for (let i = 0; i < state.length; i++) {
             state[i] = deletedBackup[i];
@@ -614,16 +597,13 @@ async function applyDenoisingPython(
     const blob = new Blob(buffers as unknown as ArrayBuffer[], { type: 'application/octet-stream' });
     const inputFile = new File([blob], tempInputFilename, { type: 'application/octet-stream' });
 
-    // The originalExportedPointCount is the total points we exported (after clearing deleted flags)
-    // This should match the number of points Python will process
-    const originalExportedPointCount = splatData.numSplats; // This is now the count after clearing deleted flags
+    const originalExportedPointCount = splatData.numSplats;
     console.log(`[Denoising] Exported ${originalExportedPointCount.toLocaleString()} points to Python (total in splat: ${originalTotalPointCount.toLocaleString()})`);
 
     if (progressCallback) {
         progressCallback(0.2, 'Trying to execute Python automatically...');
     }
 
-    // Try to execute Python via local server first
     const processedFile = await tryExecutePythonViaServer(
         inputFile,
         tempOutputFilename,
@@ -635,12 +615,10 @@ async function applyDenoisingPython(
     );
 
     if (processedFile) {
-        // Success! Python executed automatically
         if (progressCallback) {
             progressCallback(0.9, 'Loading processed file...');
         }
 
-        // Log file sizes for debugging
         const inputSize = inputFile.size;
         const outputSize = processedFile.size;
         console.log(`[Denoising] Input file size: ${inputSize.toLocaleString()} bytes`);
@@ -651,7 +629,6 @@ async function applyDenoisingPython(
             console.warn(`[Denoising] WARNING: Output file is not smaller than input! Denoising may not have worked.`);
         }
 
-        // Import the processed file automatically
         console.log(`[Denoising] Loading processed file: ${processedFile.name} (${processedFile.size.toLocaleString()} bytes)`);
         
         const importedSplats = await events.invoke('import', [{
@@ -666,17 +643,16 @@ async function applyDenoisingPython(
         const newSplat = importedSplats[0];
         console.log(`[Denoising] File imported successfully, waiting for splat to fully load...`);
         
-        // Wait for the splat to fully load and initialize
         let newPointCount = 0;
         let attempts = 0;
-        const maxAttempts = 50; // Wait up to 5 seconds
+        const maxAttempts = 50; 
         
         while (attempts < maxAttempts) {
             try {
                 if (newSplat && newSplat.splatData) {
                     newPointCount = newSplat.splatData.numSplats;
                     if (newPointCount > 0) {
-                        break; // Successfully got the count
+                        break; 
                     }
                 }
             } catch (error) {
@@ -687,7 +663,6 @@ async function applyDenoisingPython(
         }
         
         if (newPointCount === 0 && newSplat && newSplat.splatData) {
-            // Try one more time
             try {
                 newPointCount = newSplat.splatData.numSplats;
             } catch (error) {
@@ -705,22 +680,17 @@ async function applyDenoisingPython(
             console.warn(`[Denoising] WARNING: No points were removed! Python may not have filtered correctly.`);
             console.warn(`[Denoising] File size reduced by ${((1 - outputSize / inputSize) * 100).toFixed(1)}% but point count is the same.`);
         } else {
-            // Use file size as fallback indicator
             const estimatedRemoved = Math.max(0, originalExportedPointCount - Math.floor(originalExportedPointCount * (outputSize / inputSize)));
             console.log(`[Denoising] Estimated points removed from file size: ${estimatedRemoved.toLocaleString()}`);
         }
 
-        // Keep the original splat and add the processed one as a new splat
-        // Rename the new splat to indicate it's the denoised version
         const originalName = splat.filename || splat.name || 'splat';
         const baseName = originalName.replace(/\.(ply|splat)$/i, '');
         const extension = originalName.match(/\.(ply|splat)$/i)?.[1] || 'ply';
         newSplat.name = `${baseName}_denoised.${extension}`;
-        if (newSplat.filename) {
-            newSplat.filename = `${baseName}_denoised.${extension}`;
-        }
         
-        // Select the new splat (original remains in the scene)
+        // --- FIX: Removed illegal assignment to read-only property 'filename' ---
+        
         events.fire('selection', newSplat);
 
         if (progressCallback) {
@@ -740,8 +710,6 @@ async function applyDenoisingPython(
     }
 
     try {
-        // Always download the file (more reliable than showSaveFilePicker)
-        // The user can save it wherever they want
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.download = tempInputFilename;
@@ -753,23 +721,18 @@ async function applyDenoisingPython(
             progressCallback(0.4, 'Preparing Python command...');
         }
 
-        // Generate Python command
-        // Use cluster_gaussian_splatting_voxel_fast.py from the denoise folder
         const scriptPath = window.location.href.includes('file://') 
             ? './denoise/cluster_gaussian_splatting_voxel_fast.py' 
             : '../denoise/cluster_gaussian_splatting_voxel_fast.py';
         
-        // Use the downloaded filename (user will need to adjust path if needed)
         const pythonCommand = `python3 "${scriptPath}" "${tempInputFilename}" "${tempOutputFilename}" --eps ${eps} --min-samples ${minSamples} --filter-size ${filterSize}${voxelSize ? ` --voxel-size ${voxelSize}` : ''}${!useVoxelMask ? ' --no-voxel-mask' : ''} --n-jobs 1`;
 
-        // Show popup with instructions
         await events.invoke('showPopup', {
             type: 'info',
             header: 'Python Denoising (Manual)',
             message: `Input file downloaded as "${tempInputFilename}".\n\nRun this command in your terminal (adjust paths as needed):\n\n${pythonCommand}\n\nThen click "Load Python Result" button to import the processed file.`
         });
 
-        // Enable load result button
         if (loadResultButton) {
             loadResultButton.hidden = false;
             loadResultButton.enabled = true;
@@ -788,4 +751,3 @@ async function applyDenoisingPython(
 }
 
 export { DenoisePanel };
-
